@@ -53,6 +53,7 @@ function makePolicy() {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:", // (https: covers in the catalogue)
     "font-src 'self' data: blob:",
+    "media-src 'self' blob:", // (your own recordings: js/audio.js)
     "connect-src 'self' data: blob: https:", // (https: the catalogue's libraries)
     "object-src 'none'",
     "base-uri 'none'",

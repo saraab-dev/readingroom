@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-hour="golden">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maktaba: your own library, in 3D</title>
+<meta name="description" content="Maktaba is a library you walk into. Keep your books on its shelves, read in the chair, take notes at the table, listen by the window. In your browser, no account.">
+<meta property="og:title" content="Maktaba">
+<meta property="og:description" content="Your own library, as a room you walk into.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<!--address-->
+<meta name="theme-color" content="#0d1a15">
+<link rel="icon" href="app/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="app/icons/icon-180.png">
+<link rel="preload" href="app/fonts/folio-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script>
+// the hour it is where you are, before anything is drawn
+(() => { const h = new Date().getHours() + new Date().getMinutes() / 60; document.documentElement.dataset.hour = h < 5 ? 'night' : h < 7.5 ? 'dawn' : h < 11 ? 'morning' : h < 15.5 ? 'noon' : h < 18.5 ? 'golden' : h < 20.5 ? 'dusk' : 'night'; })();
+</script>
+</head>
+<body>
+<a class="skip" href="#places">Skip to what it does</a>
+
+<header class="hero">
+  <div class="room" id="room"><noscript><img src="img/golden-wide.webp" alt="The library: two curved bookcases with ivy, an armchair, a desk and an arched window"></noscript></div>
+  <script>
+  // only this hour's picture is fetched; site.js brings another when it is asked for
+  (() => { const h = document.documentElement.dataset.hour; document.getElementById('room').innerHTML = `<picture class="on" data-for="${h}"><source media="(max-aspect-ratio: 4/5)" srcset="img/${h}-tall.webp"><img src="img/${h}-wide.webp" fetchpriority="high" alt="The library: two curved bookcases with ivy, an armchair, a desk and an arched window"></picture>`; })();
+  </script>
+  <div class="front">
+    <div class="title">
+      <h1>Maktaba <span lang="ar" dir="rtl">مكتبة</span></h1>
+      <p>Your own library, as a room you walk into. Read in the chair, study at the table, listen by the window.</p>
+      <div class="go">
+        <a class="enter" href="app/?library">Enter the library</a>
+        <a class="plain" href="app/?classic">Classic Folio, without the room</a>
+      </div>
+    </div>
+    <div class="hours" hidden>
+      <div class="path" role="radiogroup" aria-label="Time of day in the library">
+        <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 88 Q300 -56 550 88"/></svg>
+        <i class="sun" aria-hidden="true"></i>
+        <button type="button" role="radio" data-hour="dawn">Dawn</button>
+        <button type="button" role="radio" data-hour="morning">Morning</button>
+        <button type="button" role="radio" data-hour="noon">Noon</button>
+        <button type="button" role="radio" data-hour="golden">Golden</button>
+        <button type="button" role="radio" data-hour="dusk">Dusk</button>
+        <button type="button" role="radio" data-hour="night">Night</button>
+      </div>
+      <p id="now" aria-live="polite"></p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="lead" id="places">
+    <h2>Four places, one collection</h2>
+    <p>Bring your own books and recordings. Whatever you were reading is still open at the same page when you get up and sit down somewhere else.</p>
+  </section>
+
+  <section class="place chair">
+    <img src="img/chair.webp" width="1800" height="1012" loading="lazy" alt="An open book on a knitted blanket in the sun">
+    <div class="words"><h3>Read in the chair</h3><p>The book lies on the blanket in your lap and nothing else is asked of you. Pages turn under your finger, and the light in the room falls on the paper.</p></div>
+  </section>
+
+  <section class="place table">
+    <img src="img/notebook.webp" width="1600" height="1000" loading="lazy" alt="A book on a carved stand beside an open notebook with typed words and a pen drawing of a window">
+    <div class="words"><h3>Study at the table</h3><p>The book goes on its stand and a notebook opens beside it. Type, or write by hand with a finger, a mouse or a stylus. Each note remembers the page it came from. There are pens and highlighters for the book itself.</p></div>
+  </section>
+
+  <div class="pair">
+    <section class="place">
+      <img src="img/sticky.webp" width="1100" height="900" loading="lazy" alt="A pink sticky note on the page of an open book, and a yellow one on the desk beside it">
+      <div class="words"><h3>Stick a note where you need it</h3><p>Keep sticky notes beside the book, or drag one onto the page. It stays on that page and turns with it. Drag it off again whenever you like. On a phone, notes go straight onto the page.</p></div>
+    </section>
+    <section class="place">
+      <img src="img/alone.webp" width="1100" height="900" loading="lazy" alt="The notebook open by itself on the desk, with a list and a drawing of books, between a lantern and a vase">
+      <div class="words"><h3>Write without a book</h3><p>Choose Notebook in the main room and it opens by itself on the desk. Use it for lists, plans or anything else. You don’t need to add a book first.</p></div>
+    </section>
+  </div>
+
+  <div class="pair">
+    <section class="place shelf">
+      <img src="img/shelf.webp" width="1100" height="923" loading="lazy" alt="A green cloth-bound book with an Arabic title standing on the shelf">
+      <div class="words"><h3>Choose from the shelf</h3><p>Every book you add gets a cloth binding, its title on the cover and a thickness that matches its pages.</p></div>
+    </section>
+    <section class="place listen">
+      <img src="img/listen.webp" width="1000" height="900" loading="lazy" alt="A walnut speaker and a lamp on a round table by the window">
+      <div class="words"><h3>Listen by the window</h3><p>Recitations, lessons and lectures play from the speaker, and go on playing while you read. Come back later and each one starts where you left it.</p></div>
+    </section>
+  </div>
+
+  <section class="arabic">
+    <div class="words">
+      <h2><span lang="ar" dir="rtl">يفتح من اليمين</span> Arabic opens from the right</h2>
+      <p>An Arabic book is bound on its right side, turns the right way and is set in a Naskh face. The notebook takes Arabic too, on the same page as English.</p>
+    </div>
+    <img src="img/arabic.webp" width="1500" height="938" loading="lazy" alt="An Arabic book lying open, its first page on the left">
+  </section>
+
+  <section class="facts">
+    <h2>What you can bring</h2>
+    <dl>
+      <div><dt>Books</dt><dd>PDF, EPUB, plain text, Markdown, and TEI scholarly editions. A built-in catalogue finds free books at the Internet Archive, Standard Ebooks and Wikisource.</dd></div>
+      <div><dt>Recordings</dt><dd>MP3, M4A, AAC, WAV, Ogg, Opus and FLAC, as far as your browser plays them.</dd></div>
+      <div><dt>Your room</dt><dd>Seven settings for the time of day, five views, rain or snow, three kinds of lamplight, and the colour of the walls and wood.</dd></div>
+    </dl>
+  </section>
+
+  <section class="yours">
+    <h2>It stays with you</h2>
+    <p>Your books, notes and recordings are kept in your own browser, on your own device. There is no account, and nothing you add is uploaded. Maktaba goes online only to load itself and when you use the catalogue; after your first visit to the room, it opens without a connection.</p>
+    <p>That also means nobody else has a copy. Settings has a backup that puts everything in one file. Make one now and then, and use it to move your library to another device.</p>
+  </section>
+
+  <section class="phone">
+    <div class="phones">
+      <img src="img/phone-main.webp" width="640" height="1385" loading="lazy" alt="The library at dusk on a phone">
+      <img src="img/phone-page.webp" width="640" height="1385" loading="lazy" alt="A page of a book on a phone">
+      <img src="img/phone-notebook.webp" width="640" height="1385" loading="lazy" alt="The notebook on a phone">
+    </div>
+    <div class="words">
+      <h2>On your phone and iPad</h2>
+      <p>Put Maktaba on your Home Screen and it opens like any other app.</p>
+      <h3>iPhone and iPad</h3>
+      <ol><li><a href="app/?library">Open the library</a> in Safari.</li><li>Tap Share.</li><li>Choose Add to Home Screen.</li></ol>
+      <h3>Android and computers</h3>
+      <ol><li><a href="app/?library">Open the library</a> in Chrome or Edge.</li><li>Choose Install from the browser’s menu.</li></ol>
+      <p class="note">On an iPhone or iPad, do this before you add your books. Safari can clear what a website has stored if you don’t visit it for a week; an app on the Home Screen keeps its own library.</p>
+    </div>
+  </section>
+
+  <section class="door">
+    <img src="img/door.webp" width="1600" height="900" loading="lazy" alt="A carved wooden door between two lit lanterns">
+    <a class="enter" href="app/?library">Enter the library</a>
+  </section>
+</main>
+
+<footer>
+  <p>Maktaba is built on <a href="https://github.com/proclus381/folio">Folio</a> by proclus381, and is free software under the <a href="app/LICENSE.txt">GNU General Public License, version 3</a>. <a href="app/COPYRIGHT.txt">Copyright and the work of others</a>. <!--source--></p>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>

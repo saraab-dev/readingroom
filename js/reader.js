@@ -190,6 +190,8 @@ export class Reader {
     book.group.position.copy(d.center).multiplyScalar(-1);
     this.root.add(book.group);
     this.reach = OpenBook.reach(d);
+    if (app.host) app.host.opening(entry);
+    else app.front && app.front.opened();
     // lit as it will lie open, a little every frame while it's lifted off the shelf
     this.openness = 1;
     d.dive = diveFor(this.meta.inner);
@@ -302,6 +304,7 @@ export class Reader {
     this.poses.from.pos.copy(this.root.position);
     this.poses.from.quat.copy(this.root.quaternion);
     this.poses.from.scale = this.root.scale.x;
+    this.app.host && this.app.host.closing();
     this.twist(this.poses.from, this.openness, true);
     this.app.clearPeek();
     this.app.ui.setReading(false, this);
@@ -412,6 +415,8 @@ export class Reader {
 
   // =============================================================== poses
   shelfPose(out) {
+    const { host } = this.app;
+    if (host && host.homePose(out)) return out; // (in the 3D library it stays where it was read)
     const slot = this.entry.slot;
     out.pos.copy(slot.position);
     out.quat.setFromEuler(_e.set(0, slot.rotation.y, 0));
@@ -439,6 +444,7 @@ export class Reader {
 
   liftPose(out) {
     this.shelfPose(out);
+    if (this.app.host && this.phase === 'closing') return out;
     out.pos.y += 1.5;
     out.pos.z += 4;
     _q.setFromAxisAngle(_v.set(1, 0, 0), 7 * DEG);
@@ -1047,6 +1053,7 @@ export class Reader {
 
   // =============================================================== tools & bar
   setTool(tool) {
+    if (this.app.host && !this.app.host.allows(tool)) return;
     this.tool = this.tool === tool ? null : tool;
     if (!this.tool) this.app.ui.toggleInkPop(false);
     this.hover.target = 0;

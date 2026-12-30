@@ -35,13 +35,14 @@ export class ReaderFit {
     const W = app.width;
     const H = app.height;
     const base = app.cameraBase;
-    const key = `${W}x${H}|${base.x.toFixed(2)},${base.y.toFixed(2)},${base.z.toFixed(2)}|${this.flagsUp}`;
+    const F = app.host ? app.host.margins : FULL; // (in the 3D library there is a room to see round it)
+    const key = `${W}x${H}|${F.key || ''}|${base.x.toFixed(2)},${base.y.toFixed(2)},${base.z.toFixed(2)}|${this.flagsUp}`;
     if (this.fitCache && this.fitCache.key === key && this.fitCache.d === d) return this.fitCache.fit;
     const tanH = Math.tan((app.camera.fov * DEG) / 2);
-    const top = FULL.top;
-    const bottom = H - FULL.bottom;
+    const top = F.top;
+    const bottom = H - F.bottom;
     const availH = Math.max(100, bottom - top);
-    const availW = Math.max(100, W - 2 * FULL.side);
+    const availW = Math.max(100, W - (F.left ?? F.side) - (F.right ?? F.side));
     const openW = 2 * this.halfWidth + 0.3;
     const projH = d.Hc * Math.cos(READ_PITCH) + d.tp * 0.4 + 0.8;
     const need = Math.max(projH / ((2 * tanH * availH) / H), openW / ((2 * tanH * (W / H) * availW) / W));
@@ -64,7 +65,7 @@ export class ReaderFit {
     const wpp = (2 * tanH * fit.dist) / H;
     for (let i = 0; i < 3; i++) {
       const b = this.projectBook(fit);
-      const dx = (W / 2 - (b.left + b.right) / 2) * wpp;
+      const dx = ((W + (F.left ?? F.side) - (F.right ?? F.side)) / 2 - (b.left + b.right) / 2) * wpp;
       const dy = ((b.top + b.bottom) / 2 - yPx) * wpp;
       if (Math.abs(dx) < 0.002 && Math.abs(dy) < 0.002) break;
       fit.pos.x += dx;

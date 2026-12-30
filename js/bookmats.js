@@ -218,6 +218,12 @@ export function paperUniforms(paper) {
   return paper.u;
 }
 
+/** Where sticky notes lie on a page: { u, v, w, turn } each, the lowest first. They are paper: what is under them doesn't show. */
+export const NOTES = 12;
+export const noNotes = () => Array.from({ length: NOTES }, () => new THREE.Vector4());
+const bare = noNotes();
+export { bare as bareOfNotes };
+
 /** One leaf's own uniforms: its two printed sides, the ink on them, its place on the paper roll. */
 export function leafUniforms() {
   return {
@@ -225,6 +231,8 @@ export function leafUniforms() {
     mapBack: { value: blankWhite },
     inkFront: { value: clearInk },
     inkBack: { value: clearInk },
+    noteFront: { value: bare },
+    noteBack: { value: bare },
     paperSeed: { value: new THREE.Vector2() }, // every sheet is cut from a different part of the roll
     laid2: { value: new THREE.Vector3() }, // … and was laid on a little off for its second side: right, up, turned (−1 … 1)
     tStain: { value: CLEAN }, // what years and hands left on it (years.js) …
@@ -327,9 +335,9 @@ const fit = (m, on) => {
 
 function makePageMaterial(paper, u, air, back) {
   const [near, far] = back ? ['Back', 'Front'] : ['Front', 'Back'];
-  const sides = { mapNear: u[`map${near}`], mapFar: u[`map${far}`], inkNear: u[`ink${near}`], inkFar: u[`ink${far}`] };
+  const sides = { mapNear: u[`map${near}`], mapFar: u[`map${far}`], inkNear: u[`ink${near}`], inkFar: u[`ink${far}`], noteNear: u[`note${near}`] };
   return new THREE.ShaderMaterial({
-    defines: { ...(air && { AIR: 1 }), ...(back && { BACK: 1 }) },
+    defines: { NOTES, ...(air && { AIR: 1 }), ...(back && { BACK: 1 }) },
     uniforms: { ...lightUniforms, ...roomUniforms, ...paperUniforms(paper), ...u, ...sides },
     vertexShader: /* glsl */ `
 attribute vec2 aLm;
@@ -365,6 +373,7 @@ uniform vec4 closeAt;
 #endif
 uniform sampler2D inkNear;
 uniform sampler2D inkFar;
+uniform vec4 noteNear[NOTES];
 uniform sampler2D paperNear;
 uniform sampler2D paperFar;
 ${LEAF_YEARS_GLSL}
@@ -552,6 +561,21 @@ vec3 printed(sampler2D map, vec2 uv, vec2 gx, vec2 gy, vec2 span, vec3 fibres, f
   m = pow(m, vec3(1.0 + inkK * (fibres.b - 0.5) + 0.25 * inkBlack.z * lay));
   float least = inkBlack.x * exp(-inkBlack.z * lay) + inkBlack.y * smoothstep(0.34, 0.2, fibres.b);
   return least + (1.0 - least) * m;
+}
+// How much of this spot a sticky note covers (ink.js draws the note itself), and whether it is in one's shadow.
+vec2 noted(vec2 uv) {
+  vec2 on = vec2(0.0);
+  for (int i = 0; i < NOTES; i++) {
+    vec4 n = noteNear[i];
+    if (n.z <= 0.0) break;
+    vec2 d = vec2(uv.x - n.x, (1.0 - uv.y - n.y) * pageSize.y / pageSize.x);
+    float c = cos(n.w), s = sin(n.w);
+    vec2 q = abs(vec2(d.x * c + d.y * s, d.y * c - d.x * s));
+    float out1 = max(q.x, q.y) - 0.5 * n.z;
+    float soft = max(fwidth(uv.x) + fwidth(uv.y), 1e-5);
+    on = max(on, vec2(smoothstep(0.5 * soft, -0.5 * soft, out1), step(out1, 0.12 * n.z)));
+  }
+  return on;
 }
 // What was written at uv, as this paper takes it: its colour, and how much of it there is.
 //  - A pencil's lead stays on the fibres that stand up and misses the pits: the layer says how much of the paper it
@@ -741,6 +765,11 @@ void main() {
 #ifdef RAISED
   press = press * mix(0.4, 1.0, hard) + raise;
 #endif
+  vec2 lying = noted(puv);
+  float note = lying.x;
+  pg = mix(pg, 1.0 / pagePaper, note);
+  col = mix(col, vec3(1.0), note);
+  press *= 1.0 - note;
   g += press;
   float inked = 1.0 - dot(pg, vec3(0.2126, 0.7152, 0.0722));
 #ifdef AIR
@@ -755,7 +784,10 @@ void main() {
   float dye = smoothstep(0.2, 0.38, dot(ink.rgb, vec3(0.2126, 0.7152, 0.0722)));
   vec3 glow = night + 0.17 * ink.rgb * ink.rgb;
   vec3 pen = turned(min(ink.rgb, vec3(1.0)));
-  night = mix(night, mix(pen, glow, dye), ink.a);
+  // (a note's shadow, which is faint, stays a shadow)
+  float shade = lying.y * (1.0 - note) * smoothstep(0.6, 0.45, ink.a);
+  night = mix(night, mix(mix(pen, glow, dye), 0.5 * night, shade), ink.a);
+  night = mix(night, 0.36 * ink.rgb, note);
   col = mix(col * mix(vec3(1.0), ink.rgb, ink.a), night, dusk);
 #else
   col *= mix(vec3(1.0), ink.rgb, ink.a);
@@ -770,6 +802,7 @@ void main() {
   col = mix(sheet, vec3(0.40, 0.235, 0.06), gold);
   col = mix(col, max(turned(min(ink.rgb, vec3(1.0))), 0.6 * ink.rgb), ink.a);
   gold *= 1.0 - ink.a;
+  col = mix(col, ink.rgb * sheet, note);
 #endif
 
   vec3 N = normalize(vN);

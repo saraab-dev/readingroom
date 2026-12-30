@@ -304,6 +304,7 @@ export class PanelUI {
        </div>
        <div data-pane="help">${HOW}</div>`,
     );
+    app.front && app.front.settings(body.querySelector('[data-pane="app"]'));
     this.tabs(body, tab);
     this.mountPaperEditor(body.querySelector('#pe-lib'), app.libraryPaper, (st, final) => app.setLibraryPaper(st, { final }));
     const wear = body.querySelector('#st-wear');

@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import * as store from './store.js';
 import { notesOn } from './textmarks.js';
+import { noNotes } from './bookmats.js';
 
 // ------------------------------------------------------------------ inks & settings
 export const PEN_COLORS = [
@@ -206,6 +207,7 @@ export class InkLayer {
     this.fine = new Set(); // the pages drawn finer
     this.finds = new Map(); // page → what a search found there: [{ x0, x1, y0, y1, on }] (words.js)
     this.over = null; // what is picked up, or about to be highlighted: { page, wash: [boxes], ends, strokes, box }
+    this.stuck = new Map(); // page → sticky notes on it: [{ u, v, w, turn, pic }] (room/desk.js); not marks: kept elsewhere
     this.beside = null; // … and on the page beside it, where a highlight goes on there
     this.undoStack = [];
     this.redoStack = [];
@@ -233,7 +235,7 @@ export class InkLayer {
   texture(page) {
     const strokes = this.marks.get(page);
     const live = this.live && this.live.page === page;
-    if ((!strokes || !strokes.length) && !live && !this.finds.has(page) && !this.overOn(page)) {
+    if ((!strokes || !strokes.length) && !live && !this.finds.has(page) && !this.stuck.has(page) && !this.overOn(page)) {
       const l = this.layers.get(page);
       if (l) {
         l.tex.dispose();
@@ -251,7 +253,9 @@ export class InkLayer {
       tex.anisotropy = 8;
       // read back in small pieces while writing (see flush): keep it where reading back is cheap
       l = { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }), base: null, bctx: null, tex, dirty: true, baseDirty: true, full: true, rect: null };
+      tex.userData.notes = noNotes();
       this.layers.set(page, l);
+      this.layNotes(page);
       this.onDirty && this.onDirty(page);
     }
     return l.tex;
@@ -482,7 +486,46 @@ export class InkLayer {
     return [this.over, this.beside].find((o) => o && o.page === page) || null;
   }
 
+  /** The sticky notes on the pages, all of them anew. */
+  setStuck(stuck) {
+    const was = this.stuck;
+    this.stuck = stuck;
+    for (const page of new Set([...was.keys(), ...stuck.keys()])) {
+      this.layNotes(page);
+      this.invalidate(page);
+    }
+  }
+
+  /** Tells the page where its notes lie, so that its print doesn't show through them (bookmats.js, `noted`). */
+  layNotes(page) {
+    const at = this.layers.get(page)?.tex.userData.notes;
+    if (!at) return;
+    const all = (this.stuck.get(page) || []).slice(-at.length);
+    at.forEach((p, i) => (all[i] ? p.set(all[i].u, all[i].v, all[i].w, all[i].turn) : p.set(0, 0, 0, 0)));
+  }
+
+  /** The uppermost sticky note at a spot of a page, or null. */
+  stuckAt(page, u, v) {
+    return (this.stuck.get(page) || []).findLast((n) => {
+      const x = u - n.u;
+      const y = (v - n.v) / this.aspect;
+      const [c, s] = [Math.cos(n.turn), Math.sin(n.turn)];
+      return Math.max(Math.abs(x * c + y * s), Math.abs(y * c - x * s)) < n.w / 2;
+    }) || null;
+  }
+
   drawOver(page, ctx, W, H) {
+    for (const n of this.stuck.get(page) || []) {
+      const w = n.w * W;
+      ctx.save();
+      ctx.translate(n.u * W, n.v * H);
+      ctx.rotate(n.turn);
+      ctx.shadowColor = 'rgba(50, 32, 12, 0.5)';
+      ctx.shadowBlur = 0.05 * w;
+      ctx.shadowOffsetY = 0.02 * w;
+      ctx.drawImage(n.pic, -w / 2, -w / 2, w, w);
+      ctx.restore();
+    }
     const o = this.overOn(page);
     if (!o) return;
     for (const s of o.strokes || []) drawStroke(ctx, s, W, H);
@@ -588,7 +631,7 @@ export class InkLayer {
     const l = this.layers.get(page);
     if (l && !l.base) {
       this.keepBase(l);
-      if (!l.dirty) {
+      if (!l.dirty && !this.stuck.has(page)) {
         l.bctx.drawImage(l.canvas, 0, 0); // (what is there already is the marks so far)
         l.baseDirty = false;
       }

@@ -1,0 +1,920 @@
+/* The 3D library (js/room/, js/front.js) and listening (js/listen.js). The room makes the mood; what is written in it stands on
+   cream card in a thin brass frame, as the names in a cabinet do. Folio's own bars and panels are the same as ever, on
+   the same card. */
+:root {
+  --card: #f8f1e1;
+  --card2: #efe4cb;
+  --ink: #33261a;
+  --ink2: #6d5a44;
+  --brass: #b98f4c;
+  --brass2: #e6c88c;
+  --plate: 0 0 0 1px var(--brass), 0 0 0 2.5px var(--card2), 0 0 0 3.5px color-mix(in srgb, var(--brass) 70%, #5a3f1c), 0 8px 22px rgb(20 10 0 / 0.42);
+}
+#room {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* in the room, Folio's own things are on the same card */
+body[data-place] {
+  --fg: var(--ink) !important;
+  --bg: #1b110a !important;
+  --panel: var(--card);
+  --raised: #fffaf0;
+  --text2: var(--ink2);
+  --lift: 0 0 0 1px color-mix(in srgb, var(--brass) 60%, transparent), 0 12px 34px rgb(20 10 0 / 0.42);
+  color-scheme: light;
+}
+body[data-place][data-mode='shelf'] .cap {
+  background: var(--panel);
+  box-shadow: var(--lift);
+}
+body[data-place]:not([data-place='shelf'])[data-mode='shelf'] :is(#bar, #empty),
+body[data-front] :is(#bar, #empty, #tray),
+body[data-place] :is(#library-btn, #light-pop .room) {
+  display: none !important;
+}
+body[data-place] #stage {
+  filter: sepia(var(--page-warm, 0.16)) brightness(var(--page-light, 0.965));
+  transition: filter 1.2s ease;
+}
+
+/* a button, on its card */
+.way {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  background: linear-gradient(var(--card), var(--card2));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 75%, transparent), 0 5px 16px rgb(20 10 0 / 0.34);
+  font: 400 17px/1 var(--serif);
+  white-space: nowrap;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.way:not(:has(span, small)) {
+  padding: 0 10px;
+}
+.way svg {
+  width: 21px;
+  height: 21px;
+}
+.way small {
+  font: 400 13px var(--ui);
+  color: var(--ink2);
+}
+.way.main {
+  color: #fbf3e0;
+  background: linear-gradient(#365240, #26402f);
+  box-shadow: 0 0 0 1px var(--brass), 0 5px 16px rgb(20 10 0 / 0.4);
+}
+@media (hover: hover) {
+  .way:hover {
+    background: #fffaf0;
+  }
+  .way.main:hover {
+    background: #3f5f4b;
+  }
+}
+:is(.way, .plaque):focus-visible {
+  outline: 3px solid #ffe2a0;
+  outline-offset: 5px;
+}
+
+/* ------------------------------------------------------------------ the door */
+#front {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: end center;
+  padding: 0 20px calc(var(--b) + min(9vh, 74px));
+  background: radial-gradient(120% 90% at 50% 40%, #3a2413, #150c06 75%);
+  transition: opacity 0.6s ease, background-color 0.6s ease;
+}
+#front[data-ready] {
+  background: linear-gradient(transparent 45%, rgb(14 7 2 / 0.72));
+}
+#front.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+#front .words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  max-width: 760px;
+  color: #f7ecd6;
+  text-align: center;
+}
+#front h1 {
+  flex: 1 0 100%;
+  margin: 0;
+  font: 400 clamp(44px, 7vmin, 66px) / 1 'Folio Display', var(--serif);
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.75);
+}
+#front p {
+  flex: 1 0 100%;
+  margin: -6px 0 8px;
+  font: italic 400 20px/1.3 var(--serif);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.9);
+}
+#front .said {
+  min-height: 26px;
+  margin: 0;
+  font-size: 17px;
+}
+#front .way {
+  height: 50px;
+  font-size: 19px;
+  max-width: min(100%, 400px);
+}
+#front .way span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+#front .way.main {
+  padding: 0 26px 0 20px;
+}
+
+/* ------------------------------------------------------------------ in the room */
+#signs {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+#signs .cards {
+  transition: opacity 0.35s ease;
+}
+.plaque {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  border-radius: 5px;
+  background: linear-gradient(168deg, #fdf7e8, #f1e6cd);
+  box-shadow: var(--plate);
+  color: var(--ink);
+}
+.plaque span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 17px 0 13px;
+  font: 400 19px/1 var(--serif);
+  white-space: nowrap;
+}
+.plaque svg {
+  width: 22px;
+  height: 22px;
+  color: #8a6426;
+}
+.plaque[data-hot] {
+  background: #fffaf0;
+  box-shadow: 0 0 0 1.5px var(--brass2), 0 0 0 3px var(--card), 0 0 0 4.5px var(--brass), 0 0 34px rgb(255 205 120 / 0.55), 0 8px 22px rgb(20 10 0 / 0.42);
+}
+body:not([data-place='main']) #signs .cards,
+#signs[data-moving] .cards,
+body[data-front] #signs {
+  opacity: 0;
+  visibility: hidden;
+}
+#ways {
+  position: absolute;
+  inset: auto calc(var(--r) + 14px) calc(var(--b) + 16px) calc(var(--l) + 14px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 10px;
+  transition: opacity 0.3s ease;
+}
+.lot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  pointer-events: auto;
+  justify-self: start;
+}
+.lot.mid {
+  grid-column: 2;
+  justify-content: center;
+  justify-self: center;
+}
+.lot.end {
+  grid-column: 3;
+  justify-content: flex-end;
+  justify-self: end;
+}
+body[data-place='main'] #ways {
+  inset: calc(var(--t) + 14px) calc(var(--r) + 14px) auto calc(var(--l) + 14px);
+}
+#signs[data-moving] #ways {
+  opacity: 0;
+  pointer-events: none;
+}
+#signs[data-moving] .lot {
+  pointer-events: none;
+}
+body[data-place='main'] #ways {
+  grid-template-columns: auto 1fr auto;
+}
+body[data-place='main'] .lot {
+  flex-wrap: nowrap;
+}
+/* one height, whether Folio's tools are up or not: what is offered must not move away from under the hand that takes it */
+body[data-place][data-mode='reading'] #toast {
+  bottom: calc(var(--b) + 104px);
+}
+body[data-place][data-mode='reading']:is([data-tall], [data-low]) #toast {
+  bottom: calc(var(--b) + 138px);
+}
+body[data-place] #toast:not(.offer) {
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+body[data-place] #toast:not(.offer) span {
+  white-space: normal;
+}
+body[data-mode='reading'][data-chrome='hidden'] #ways {
+  opacity: 0;
+}
+body[data-mode='reading'][data-chrome='hidden'] .lot {
+  pointer-events: none;
+}
+#word {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--b) + 92px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  padding: 12px 14px 12px 20px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--plate);
+  color: var(--ink);
+  pointer-events: auto;
+  animation: word 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#word p {
+  margin: 0;
+  font: 400 19px/1.35 var(--serif);
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    margin-bottom: -12px;
+  }
+}
+
+/* ------------------------------------------------------------------ to write on */
+.paper {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  color: #2b241a;
+}
+.paper :is(input, textarea) {
+  border: 0;
+  background: none;
+  outline: none;
+  resize: none;
+  color: inherit;
+  caret-color: #7a2e1c;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.paper footer {
+  display: flex;
+  align-items: center;
+}
+.paper footer button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.paper :is(footer button, .link):hover:not(:disabled) {
+  background: rgb(60 35 10 / 0.1);
+}
+.paper :focus-visible {
+  outline: 2px solid #7a5a2a;
+  outline-offset: -2px;
+}
+.paper :is(input, textarea):focus-visible {
+  outline: none;
+}
+#nb {
+  width: 420px;
+  height: 594px;
+  padding: 26px 24px 8px 38px;
+  background: linear-gradient(90deg, rgb(70 40 10 / 0.2), transparent 7%), #f5ecd7;
+  animation: ink 0.45s ease;
+}
+@keyframes ink {
+  from {
+    opacity: 0;
+  }
+}
+#nb header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  border-bottom: 1px solid rgb(150 105 50 / 0.45);
+}
+#nb-title {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font: 400 23px/1.2 var(--serif);
+}
+#nb .link {
+  flex: none;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font: italic 400 16px var(--serif);
+  color: #7c5b2b;
+}
+#nb-text {
+  flex: 1;
+  margin: 0;
+  padding: 7px 0 0;
+  font: 400 19px/30px var(--serif);
+  background: repeating-linear-gradient(transparent 0 29px, rgb(120 90 50 / 0.17) 29px 30px) 0 7px / 100% auto local;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* by hand: the tools, and the ink over the lines */
+.pens {
+  display: flex;
+  align-items: center;
+  margin: 3px -14px 0 -12px;
+  color: #6b5230;
+}
+.pens button {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.pens button svg {
+  width: 21px;
+  height: 21px;
+}
+.pens button:disabled {
+  opacity: 0.3;
+}
+.pens [data-pen][aria-pressed='true'] {
+  background: rgb(90 60 25 / 0.16);
+  color: #33261a;
+}
+.pens .gap {
+  flex: 1;
+}
+.pens .dyes {
+  display: flex;
+  margin-left: 4px;
+}
+.pens [data-dye] {
+  width: 34px;
+}
+.pens [data-dye]::before {
+  content: '';
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.pens [data-dye][aria-pressed='true']::before {
+  box-shadow: 0 0 0 2px #f5ecd7, 0 0 0 3.5px var(--c);
+}
+.sheet-of {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.sheet-of canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  touch-action: none;
+}
+.sheet-of[data-hand] canvas {
+  pointer-events: auto;
+}
+/* ------------------------------------------------------------------ the room as you like it */
+.mood section {
+  margin: 0 0 6px;
+}
+.mood-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mood-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 10px;
+  background: var(--fill);
+  font: 400 17px/1.1 var(--serif);
+}
+.mood-row [aria-checked='true'] {
+  color: #fbf3e0;
+  background: linear-gradient(#365240, #26402f);
+  box-shadow: 0 0 0 1px var(--brass);
+}
+.mood-row i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 1px rgb(60 35 10 / 0.35);
+}
+.mood .btn.wide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+#nb footer {
+  margin: 4px -14px 0 -24px;
+  color: #6b5230;
+}
+#nb footer .n {
+  min-width: 58px;
+  text-align: center;
+  font: 400 14px var(--ui);
+}
+#nb .saved {
+  flex: 1;
+  text-align: center;
+  font: normal 400 13px var(--ui);
+  opacity: 0.8;
+}
+#nb .saved[data-bad] {
+  color: #a3271b;
+  opacity: 1;
+}
+#sticky {
+  width: 240px;
+  height: 240px;
+  background: linear-gradient(rgb(0 0 0 / 0.05), transparent 16%), var(--paper);
+  box-shadow: 0 10px 26px rgb(20 10 0 / 0.4);
+  z-index: 13;
+}
+#sticky textarea {
+  flex: 1;
+  padding: 16px 16px 0;
+  font: 400 19px/1.3 var(--serif);
+}
+#sticky footer {
+  padding: 0 6px 4px;
+}
+#sticky footer button {
+  width: 32px;
+}
+#sticky footer [hidden] {
+  display: none;
+}
+.in-hand {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 12;
+  pointer-events: none;
+  box-shadow: 0 10px 22px rgb(20 10 0 / 0.4);
+}
+#sticky [data-c]::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 1px rgb(60 35 10 / 0.35);
+}
+#sticky [data-x] {
+  margin-left: auto;
+}
+.notes,
+.tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+:is(.notes, .tracks) li {
+  display: flex;
+  align-items: center;
+}
+.note-row,
+.track {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+  border-radius: 12px;
+}
+:is(.note-row, .track):hover {
+  background: var(--fill);
+}
+.note-row i {
+  padding: 5px;
+  border-radius: 6px;
+  background: var(--c);
+}
+:is(.note-row, .track) span {
+  flex: 1;
+  min-width: 0;
+}
+:is(.note-row, .track) :is(b, small) {
+  display: block;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.note-row, .track) b {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.4;
+}
+:is(.note-row, .track) small,
+.note-row em {
+  font: normal 400 14px var(--ui);
+  color: var(--text2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ listening */
+.tracks .series {
+  padding: 14px 8px 2px;
+  color: var(--text2);
+}
+.tracks .edit {
+  display: block;
+  padding: 6px 0 12px;
+}
+.tracks .edit .card > * {
+  width: 100%;
+}
+.tracks .edit select {
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+}
+.tracks [data-here] b {
+  font-weight: 600;
+}
+.track i svg {
+  width: 20px;
+  height: 20px;
+}
+.kinds-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kinds-row button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--fill);
+}
+.kinds-row [aria-checked='true'] {
+  background: var(--fg);
+  color: var(--panel);
+}
+.btn.wide {
+  width: 100%;
+}
+#listening {
+  position: fixed;
+  z-index: 9;
+  right: calc(var(--r) + max(24px, 9vw));
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(390px, calc(100vw - 28px));
+  padding: 26px 26px 20px;
+  border-radius: 12px;
+  background: linear-gradient(170deg, #fcf6e8, #f0e5cc);
+  box-shadow: var(--plate);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease;
+}
+body[data-place='listen']:not(:has(#signs[data-moving])) #listening {
+  opacity: 1;
+  visibility: visible;
+}
+#listening h2 {
+  margin: 0;
+  font: 400 26px/1.25 var(--serif);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#listening p {
+  margin: 4px 0 0;
+  color: var(--ink2);
+}
+#listening .bad {
+  color: #a3271b;
+}
+:is(#listening, #mini) input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: linear-gradient(90deg, #8a6426 calc(var(--v, 0) * 100%), rgb(90 60 25 / 0.24) 0) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+#listening input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3dba6, #a87b34);
+  box-shadow: 0 1px 4px rgb(40 20 0 / 0.5);
+}
+#listening input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #b98f4c;
+}
+.seek div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.keys,
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#listening .ib {
+  font-variant-numeric: tabular-nums;
+}
+.ib.big {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  color: #fbf3e0;
+  background: linear-gradient(#365240, #26402f) !important;
+  box-shadow: 0 0 0 1px var(--brass), 0 0 0 3px var(--card2), 0 0 0 4px var(--brass);
+}
+.ib.big svg {
+  width: 30px;
+  height: 30px;
+}
+.vol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  margin: 0 8px;
+}
+#listening [aria-pressed='true'] {
+  background: rgb(90 60 25 / 0.16);
+}
+#listening .way {
+  align-self: center;
+}
+#mini {
+  position: fixed;
+  z-index: 12;
+  right: calc(var(--r) + 12px);
+  top: calc(var(--t) + 66px);
+  max-width: min(330px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel);
+  color: var(--fg);
+  box-shadow: var(--lift);
+}
+#mini .what {
+  min-width: 0;
+  padding: 0 4px;
+  height: 46px;
+  text-align: start;
+}
+#mini b {
+  display: block;
+  font: 400 16px/1.3 var(--serif);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mini time {
+  font-size: 12px;
+  color: var(--text2);
+  font-variant-numeric: tabular-nums;
+}
+#mini i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: #b98f4c;
+}
+body:is([data-place='listen'], [data-front]) #mini {
+  display: none;
+}
+body[data-mode='reading'][data-chrome='hidden'] #mini {
+  opacity: 0.62;
+}
+body[data-mode='reading'][data-chrome='hidden'] #mini:is(:hover, :focus-within) {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------ Classic Folio's way back */
+#library-btn {
+  gap: 7px;
+  padding: 0 14px 0 10px;
+}
+body[data-mode='reading'] #library-btn span {
+  display: none;
+}
+body[data-mode='reading'] #library-btn {
+  padding: 0;
+}
+body[data-going] #library-btn {
+  animation: going 1s ease-in-out infinite alternate;
+}
+@keyframes going {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* where Folio's tools leave little room beside them: the names go, then the buttons stand over the tools */
+@media (max-width: 1180px) {
+  .lot.reading .way span {
+    display: none;
+  }
+  .lot.reading .way {
+    padding: 0 12px;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1100px) {
+  .lot.reading {
+    gap: 5px;
+  }
+  body[data-mode='reading'] #ways {
+    left: calc(var(--l) + 8px);
+    right: calc(var(--r) + 8px);
+  }
+}
+body:is([data-tall], [data-low])[data-mode='reading'] #ways {
+  display: flex;
+  bottom: calc(var(--b) + 82px);
+  justify-content: space-between;
+}
+body[data-tall] #nb,
+#nb[data-held] {
+  box-shadow: 0 6px 26px rgb(30 15 0 / 0.45);
+}
+#nb[data-held] {
+  z-index: 45;
+}
+/* a phone on its side with its keyboard up: only the lines you write on */
+#nb[data-tight] :is(header, .pens, footer) {
+  display: none;
+}
+/* on a phone the choices are a sheet over the lower half, a line to each: the room stays to be seen as it changes */
+@media (max-width: 699px) {
+  body[data-place] #panel:has(.mood) {
+    top: auto;
+    height: min(52vh, 460px);
+  }
+  .mood-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -20px;
+    padding: 2px 20px;
+    scrollbar-width: none;
+  }
+  .mood-row button {
+    flex: none;
+  }
+}
+@media (max-width: 699px) {
+  #library-btn span {
+    display: none;
+  }
+  #library-btn {
+    padding: 0;
+  }
+  .plaque span {
+    height: 44px;
+    padding: 0 13px 0 10px;
+    font-size: 17px;
+  }
+  .way {
+    padding: 0 12px 0 9px;
+    font-size: 16px;
+  }
+  body:is([data-place='chair'], [data-place='table'], [data-place='shelf']) #ways {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  body:is([data-place='chair'], [data-place='table'], [data-place='shelf']) .lot.mid {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  #word {
+    bottom: calc(var(--b) + 140px);
+  }
+  #listening {
+    left: 14px;
+    right: 14px;
+    top: auto;
+    bottom: calc(var(--b) + 74px);
+    transform: none;
+    width: auto;
+    padding: 18px 18px 14px;
+    gap: 8px;
+  }
+  #listening h2 {
+    font-size: 21px;
+    -webkit-line-clamp: 2;
+  }
+}
+@media (max-height: 520px) {
+  #listening {
+    gap: 4px;
+    padding: 12px 20px;
+  }
+  #listening h2 {
+    font-size: 19px;
+    -webkit-line-clamp: 1;
+  }
+  #front h1 {
+    font-size: 34px;
+  }
+  #front p {
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #front,
+  #signs *,
+  .paper {
+    animation: none !important;
+    transition: none !important;
+  }
+}

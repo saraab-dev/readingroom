@@ -6,11 +6,12 @@ import { fromOf, relay } from './leaves.js';
 import { turnAround } from './turned.js';
 import { openPdf } from './pdfdoc.js';
 import * as store from './store.js';
+import * as study from './studystore.js';
 import { carry, setAlike } from './textbook.js';
 import { unzip, zip } from './zip.js';
 
 const VERSION = 1;
-const NOT_KEPT = /^folio\.(hint\.|test)/;
+const NOT_KEPT = /^folio\.(hint\.|test|draft\.)/;
 
 /** → a File. `step(i, n, title)` as it goes. */
 export async function makeBackup(metas, step = () => {}) {
@@ -42,16 +43,22 @@ export async function makeBackup(metas, step = () => {}) {
     const its = await store.getMarks(m.id);
     if (its.size) marks[m.id] = [...its];
   }
+  // the notebook, the sticky notes and the recordings of the 3D library
+  const its = await study.everything();
+  for (const t of its.tracks) {
+    const blob = await study.getSound(t.id);
+    if (blob) files.push({ name: (t.file = `Recordings/${t.id}${(t.fileName.match(/\.\w+$/) || ['.mp3'])[0].toLowerCase()}`), blob, title: t.title });
+  }
   const settings = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (k.startsWith('folio.') && !NOT_KEPT.test(k)) settings[k] = localStorage.getItem(k);
   }
   const made = new Date();
-  const json = new Blob([JSON.stringify({ folio: VERSION, made: made.toISOString(), books, marks, shelves: loadShelves(), settings })], { type: 'application/json' });
+  const json = new Blob([JSON.stringify({ folio: VERSION, made: made.toISOString(), books, marks, shelves: loadShelves(), settings, study: its })], { type: 'application/json' });
   const out = await zip([{ name: 'library.json', blob: json }, ...files], (i) => step(i, files.length + 1, i ? files[i - 1].title : ''));
   const day = [made.getFullYear(), made.getMonth() + 1, made.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
-  return new File([out], `Folio ${day}.zip`, { type: 'application/zip' });
+  return new File([out], `Maktaba ${day}.zip`, { type: 'application/zip' });
 }
 
 /** Is this file a backup? → what is in it, or null. */
@@ -90,12 +97,14 @@ export async function restoreBackup({ parts, lib }, metas, step = () => {}) {
   if (fresh) for (const s of lib.shelves || []) if (s && s.id) shelfFor(s.id, s.name);
   const here = new Map(metas.filter((m) => m.fingerprint).map((m) => [m.fingerprint, m]));
   const ids = new Set(metas.map((m) => m.id));
+  const idHere = new Map(); // the backup's book → the one here
   let i = 0;
   for (const { file, made, ...was } of lib.books) {
     step(i++, lib.books.length, was.title);
     const marks = new Map((lib.marks || {})[was.id] || []);
     const mine = here.get(was.fingerprint) || metas.find((m) => m.id === was.id && m.size === was.size);
     if (mine) {
+      idHere.set(was.id, mine.id);
       if (await join(mine, was, marks, { pdf: parts.get(file), map: made && parts.get(made.map) })) res.marked.push(mine.id);
       res.joined++;
       continue;
@@ -109,6 +118,7 @@ export async function restoreBackup({ parts, lib }, metas, step = () => {}) {
     const meta = { ...was, shelf: s ? s.id : null, shelfName: s ? s.name : null };
     if (ids.has(meta.id)) meta.id = `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     ids.add(meta.id);
+    idHere.set(was.id, meta.id);
     const cover = parts.get(`covers/${was.id}.jpg`);
     // (copies: slices of the chosen file would be gone with it)
     await store.addBook(meta, new Blob([await pdf.arrayBuffer()], { type: 'application/pdf' }), cover && new Blob([await cover.arrayBuffer()], { type: 'image/jpeg' }), await madeOf(made, parts));
@@ -118,6 +128,7 @@ export async function restoreBackup({ parts, lib }, metas, step = () => {}) {
     if (meta.fingerprint) here.set(meta.fingerprint, meta);
     res.added.push(meta);
   }
+  if (lib.study) await study.bringBack(lib.study, (id) => idHere.get(id), (t) => parts.get(t.file));
   if (fresh && res.added.length) {
     for (const [k, v] of Object.entries(lib.settings || {})) if (k.startsWith('folio.') && !NOT_KEPT.test(k)) localStorage.setItem(k, v);
     res.settings = true;

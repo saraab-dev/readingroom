@@ -1,7 +1,7 @@
 {
-  "name": "Folio — PDF library",
-  "short_name": "Folio",
-  "description": "A 3D bookshelf and reader for your own PDFs, with highlighter and pen. Works offline; files never leave the device.",
+  "name": "Maktaba: your library",
+  "short_name": "Maktaba",
+  "description": "Your own library in 3D: read, listen and take notes. Works offline; your files stay on the device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

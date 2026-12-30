@@ -2,7 +2,7 @@
 // is its paper). The reader keeps a few and hands them out to whichever leaves can be seen.
 
 import { LeafMesh } from './airleaf.js';
-import { blankWhite, clearInk, leafUniforms, makePageMaterials } from './bookmats.js';
+import { bareOfNotes, blankWhite, clearInk, leafUniforms, makePageMaterials } from './bookmats.js';
 import { BEND_FULL, CLEAN } from './years.js';
 
 // Whatever covers other things is drawn before them: leaves in the air, then the pages, then the block and the boards
@@ -53,6 +53,8 @@ export class Leaf extends LeafMesh {
     u.mapBack.value = back || blankWhite;
     u.inkFront.value = inkFront || clearInk;
     u.inkBack.value = inkBack || clearInk;
+    u.noteFront.value = inkFront?.userData.notes || bareOfNotes;
+    u.noteBack.value = inkBack?.userData.notes || bareOfNotes;
   }
 
   /** A piece of its front (0) or back (1), finer than its own picture; at: where on the page, from its upper left. Null: none. */

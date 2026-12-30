@@ -27,6 +27,7 @@ import { PaperMaps } from './papermaps.js';
 import { resetBook } from './textbook.js';
 import { fromType, reliefOf, resolvePaper, loadLibraryPaper, saveLibraryPaper, loadLivingWear, saveLivingWear, loadStrongThrough, saveStrongThrough } from './paper.js';
 import { clamp, lerp } from './anim.js';
+import { Front } from './front.js';
 
 const DEG = Math.PI / 180;
 const BIN_DAYS = 30;
@@ -107,6 +108,7 @@ class App {
     this.strongThrough = loadStrongThrough(); // the other side's print shows more than it would (another)
     this.handledCache = new WeakMap();
     this.theme = WALLS.some((w) => w.key === pref('theme', 'light')) ? pref('theme', 'light') : 'light';
+    this.host = null; // the 3D library while its shelf and its reader are at work there (js/room/host.js); null: Classic Folio
     this.dirty = 3;
     this.lastT = performance.now() / 1000;
     this.pending = null;
@@ -146,6 +148,7 @@ class App {
     this.ui.syncLight(this.lighting);
     store.persist();
     requestAnimationFrame((t) => this.frame(t));
+    this.front = new Front(this); // the way in: the 3D library or Classic Folio
     setTimeout(() => this.reader.warm(), 1500); // the open book's parts and shaders, before the first one opens
   }
 
@@ -196,6 +199,10 @@ class App {
     this.shared = { paper, edges: edgesPicture(this.maxAniso, redraw) };
   }
 
+  /** How wide the camera sees: a long lens, or as the 3D library has it. */
+  get fov() {
+    return this.host ? this.host.fov : FOV;
+  }
   get width() {
     return this.w || window.innerWidth;
   }
@@ -214,8 +221,9 @@ class App {
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.camera.fov = this.fov;
     // framing: books ≈ 64 % of the height, but always show a few volumes either side
-    const tanH = Math.tan((FOV * DEG) / 2);
+    const tanH = Math.tan((this.fov * DEG) / 2);
     const bookH = 24.3 * 0.8;
     const aspect = w / h;
     const dH = bookH / (0.64 * 2 * tanH);
@@ -237,7 +245,7 @@ class App {
 
   worldPerPx(z) {
     const dist = this.cameraBase.z - z;
-    return (2 * Math.tan((FOV * DEG) / 2) * dist) / this.height;
+    return (2 * Math.tan((this.fov * DEG) / 2) * dist) / this.height;
   }
 
   invalidate() {
@@ -901,7 +909,7 @@ class App {
       const { id, page } = this.pending;
       this.pending = null;
       this.openBookById(id, page);
-    }
+    } else if (this.host) this.host.closed(entry);
   }
 
   async updateMeta(meta, { retexture = false } = {}) {
@@ -1088,7 +1096,7 @@ class App {
       this.saveNow();
       const file = await makeBackup(this.metas, (i, n, title) => this.ui.toast(title || 'Backup', 60000, (i + 0.5) / n));
       this.ui.hideToast();
-      if (await this.giveFile(file, 'Folio')) this.ui.toast(`${this.metas.length} ${this.metas.length === 1 ? 'book' : 'books'} saved`, 3000);
+      if (await this.giveFile(file, 'Maktaba')) this.ui.toast(`${this.metas.length} ${this.metas.length === 1 ? 'book' : 'books'} saved`, 3000);
     } catch (err) {
       console.error('backup', err);
       this.ui.toast('The backup failed: ' + (err.message || err), 7000);
@@ -1101,13 +1109,14 @@ class App {
   bringBack(file) {
     return this.queueImport(1, async () => {
       const back = await openBackup(file);
-      if (!back) return this.ui.toast('That is not a Folio backup', 5000);
+      if (!back) return this.ui.toast('That is not a Maktaba or Folio backup', 5000);
       this.saveNow();
       const res = await restoreBackup(back, this.metas, (i, n, title) => this.ui.toast(title, 60000, (i + 0.5) / n));
       if (res.settings) {
         location.reload(); // (the settings came along: they count from the start)
         return;
       }
+      await this.front.brought();
       this.shelves = loadShelves();
       const parts = [`${res.added.length} added`];
       if (res.joined) parts.push(`${res.joined} already here`);
@@ -1285,6 +1294,9 @@ class App {
   }
 
   addFiles(files) {
+    const sounds = files.filter((f) => /^audio\//.test(f.type) || /\.(mp3|m4[ab]|aac|wav|og[ga]|opus|flac)$/i.test(f.name));
+    if (sounds.length) this.front.sound().then((s) => s.take(sounds)); // (recordings go to the speaker, not onto the shelf)
+    files = files.filter((f) => !sounds.includes(f));
     const back = files.filter((f) => /\.zip$/i.test(f.name));
     for (const f of back) this.bringBack(f);
     files = files.filter((f) => !back.includes(f));
@@ -1655,6 +1667,7 @@ class App {
   onKey(e) {
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (this.host && this.host.lib.key(e)) return;
     // a button reached with Tab is pressed by Enter and Space (one that was clicked isn't in the way of either)
     if ((e.key === 'Enter' || e.key === ' ') && this.tabbing && e.target.closest?.('button, a, summary, [role="button"]')) return;
     if (this.reader.isOpen && !READING_KEYS.has(e.key)) this.ui.pokeChrome();
@@ -1820,6 +1833,7 @@ class App {
       this.draw();
     }
     if (this.reader.isOpen) this.reader.carrier.step(busy);
+    if (this.host) this.host.frame(dt);
   }
 
   /** What there is to see, onto the canvas. */
@@ -1829,6 +1843,7 @@ class App {
     this.lamps.update();
     this.reader.beforeRender(this.renderer, cam);
     this.stage.render(this.renderer, cam);
+    if (this.host) return this.host.draw(this.renderer, this.scene, cam);
     // The page's background is drawn here too, so that every pixel leaves this canvas finished. (A clear canvas over the
     // page would have to ask the browser to add light to it, and not every browser does: some cut it off.)
     this.renderer.setClearColor(this.palette.bg, 1);
