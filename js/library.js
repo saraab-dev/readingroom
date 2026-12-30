@@ -22,11 +22,10 @@ function newId() {
  *   shelf, shelfName  put the new books on one of your shelves
  *   sectionFor(file)  their section on it (a folder's subfolder), or null
  *   onAdded(meta)     after each book is stored
- *   about             from the catalogue: { source, title, author, sure (what it says of the book counts more than the file) }
  * @returns {Promise<{added: object[], skipped: string[], failed: string[], known: {meta, file}[]}>}
  *   known: files that were already in the library, with the book they are
  */
-export async function importFiles(files, existing, onProgress, { shelf = null, shelfName = null, order = null, sectionFor = null, onAdded = null, about = null } = {}) {
+export async function importFiles(files, existing, onProgress, { shelf = null, shelfName = null, order = null, sectionFor = null, onAdded = null } = {}) {
   const added = [];
   const skipped = [];
   const failed = [];
@@ -50,11 +49,11 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
         const fp = await printOf(buf);
         if (known.has(fp)) {
           skipped.push(file.name);
-          if (byPrint.has(fp)) already.push({ meta: await cameFrom(byPrint.get(fp), about), file });
+          if (byPrint.has(fp)) already.push({ meta: byPrint.get(fp), file });
           continue;
         }
         const { meta, pdf, cover, made } = await makeBook(file, buf, fp, (x) => onProgress && onProgress(i + x - 0.5, list.length, file.name));
-        Object.assign(meta, { addedAt: Date.now() + i, ...(about && { source: about.source }), ...(about && about.title && about.sure && { title: curly(about.title) }), ...(about && about.author && (about.sure || !meta.author) && { author: about.author }), shelf, shelfName, section: (shelf && sectionFor && sectionFor(file)) || null, ...(order != null ? { order: order + i } : {}) });
+        Object.assign(meta, { addedAt: Date.now() + i, shelf, shelfName, section: (shelf && sectionFor && sectionFor(file)) || null, ...(order != null ? { order: order + i } : {}) });
         await store.addBook(meta, pdf, cover, made);
         known.add(fp);
         added.push(meta);
@@ -65,11 +64,10 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
       const fp = `${(doc.fingerprints && doc.fingerprints[0]) || ''}:${file.size}`;
       if (known.has(fp)) {
         skipped.push(file.name);
-        if (byPrint.has(fp)) already.push({ meta: await cameFrom(byPrint.get(fp), about), file });
+        if (byPrint.has(fp)) already.push({ meta: byPrint.get(fp), file });
         continue;
       }
       const m = await readMeta(doc, file.name);
-      if (about && about.sure) Object.assign(m, { title: curly(about.title || m.title), author: about.author || m.author });
       const outline = await readOutline(doc);
       const coverW = 1024;
       const cover = await renderPageToCanvas(doc, 1, coverW, Math.round(coverW / m.coverAspect));
@@ -94,7 +92,6 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
         bookmarks: [],
         outline: outline.slice(0, 400),
         fingerprint: fp,
-        ...(about && { source: about.source }),
         look,
         coverV: COVER_V,
         shelf,
@@ -106,7 +103,7 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
       else if (look.coverMode === 'image') meta.cut = await coverCut(doc).catch(() => undefined);
       if (fromFor(meta) > 1) meta.from = fromFor(meta);
       await namePages(meta, doc);
-      if ((about && about.rtl) || (await readsLeft(doc))) turnAround(meta);
+      if (await readsLeft(doc)) turnAround(meta);
       await store.addBook(meta, new Blob([buf], { type: 'application/pdf' }), coverBlob);
       known.add(fp);
       added.push(meta);
@@ -121,17 +118,6 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
   return { added, skipped, failed, known: already };
 }
 
-/** (it was here before the catalogue brought it: now it is known there too) */
-async function cameFrom(meta, about) {
-  if (about && !meta.source) {
-    meta.source = about.source;
-    await store.putBook(meta);
-  }
-  return meta;
-}
-
-/** “Alice's”, as it is printed: “Alice’s”. */
-const curly = (t) => String(t).replace(/(?<=\p{L})'(?=\p{L}|\s|$)/gu, '’');
 const isPdf = (f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
 
 /** What the file itself calls its pages; where it doesn't say, the numbers printed on them are read when it's opened (words.js). */

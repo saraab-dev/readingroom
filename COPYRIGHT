@@ -20,6 +20,3 @@ These parts come from others and keep their own licences:
                       licences of their own (vendor/pdfjs/cmaps/LICENSE, vendor/pdfjs/standard_fonts/LICENSE_*)
   fonts               the interface's typefaces, SIL Open Font License 1.1 (fonts/LICENSE-*.txt)
   assets/type         the books' typefaces, word division and scenes.txt: see assets/type/LICENSES.txt
-  assets/catalogue    lists made from what the libraries publish: see assets/catalogue/README.txt
-
-Books fetched through the catalogue are not part of Folio and stand under the terms their files name.

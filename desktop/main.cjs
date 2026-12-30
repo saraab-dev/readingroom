@@ -51,10 +51,10 @@ function makePolicy() {
     `script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')}`,
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:", // (https: covers in the catalogue)
+    "img-src 'self' data: blob:",
     "font-src 'self' data: blob:",
     "media-src 'self' blob:", // (your own recordings: js/audio.js)
-    "connect-src 'self' data: blob: https:", // (https: the catalogue's libraries)
+    "connect-src 'self' data: blob:",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
